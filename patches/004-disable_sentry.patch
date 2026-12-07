@@ -1,16 +1,8 @@
 diff --git a/src/NzbDrone.Common/Instrumentation/NzbDroneLogger.cs b/src/NzbDrone.Common/Instrumentation/NzbDroneLogger.cs
-index 11ecc04594..625abe0a83 100644
+index 1a07789d3f..82e0cd0182 100644
 --- a/src/NzbDrone.Common/Instrumentation/NzbDroneLogger.cs
 +++ b/src/NzbDrone.Common/Instrumentation/NzbDroneLogger.cs
-@@ -6,7 +6,6 @@
- using NLog.Targets;
- using NzbDrone.Common.EnvironmentInfo;
- using NzbDrone.Common.Extensions;
--using NzbDrone.Common.Instrumentation.Sentry;
- 
- namespace NzbDrone.Common.Instrumentation
- {
-@@ -45,8 +44,6 @@ public static void Register(IStartupContext startupContext, bool updateApp, bool
+@@ -46,8 +46,6 @@ public static void Register(IStartupContext startupContext, bool updateApp, bool
                  RegisterDebugger();
              }
  
@@ -19,75 +11,11 @@ index 11ecc04594..625abe0a83 100644
              if (updateApp)
              {
                  RegisterUpdateFile(appFolderInfo);
-@@ -66,52 +63,6 @@ public static void Register(IStartupContext startupContext, bool updateApp, bool
-             LogManager.ReconfigExistingLoggers();
-         }
- 
--        private static void RegisterSentry(bool updateClient, IAppFolderInfo appFolderInfo)
--        {
--            string dsn;
--
--            if (updateClient)
--            {
--                dsn = RuntimeInfo.IsProduction
--                    ? "https://80777986b95f44a1a90d1eb2f3af1e36@sentry.sonarr.tv/11"
--                    : "https://6168f0946aba4e60ac23e469ac08eac5@sentry.sonarr.tv/9";
--            }
--            else
--            {
--                dsn = RuntimeInfo.IsProduction
--                    ? "https://e2adcbe52caf46aeaebb6b1dcdfe10a1@sentry.sonarr.tv/8"
--                    : "https://4ee3580e01d8407c96a7430fbc953512@sentry.sonarr.tv/10";
--            }
--
--            Target target;
--            try
--            {
--                target = new SentryTarget(dsn, appFolderInfo)
--                {
--                    Name = "sentryTarget",
--                    Layout = "${message}"
--                };
--            }
--            catch (Exception ex)
--            {
--                Console.WriteLine("Failed to load dependency, may need an OS update: " + ex.ToString());
--                LogManager.GetLogger(nameof(NzbDroneLogger)).Debug(ex, "Failed to load dependency, may need an OS update");
--
--                // We still need the logging rules, so use a null target.
--                target = new NullTarget();
--            }
--
--            var loggingRule = new LoggingRule("*", updateClient ? LogLevel.Trace : LogLevel.Warn, target);
--            LogManager.Configuration.AddTarget("sentryTarget", target);
--            LogManager.Configuration.LoggingRules.Add(loggingRule);
--
--            // Events logged to Sentry go only to Sentry.
--            var loggingRuleSentry = new LoggingRule("Sentry", LogLevel.Debug, target) { Final = true };
--            LogManager.Configuration.LoggingRules.Insert(0, loggingRuleSentry);
--
--            target.Dispose();
--        }
--
-         private static void RegisterDebugger()
-         {
-             using var target = new DebuggerTarget();
 diff --git a/src/NzbDrone.Core/Instrumentation/ReconfigureLogging.cs b/src/NzbDrone.Core/Instrumentation/ReconfigureLogging.cs
-index f14114d2f7..5285b2bc62 100644
+index f14114d2f7..41a7974886 100644
 --- a/src/NzbDrone.Core/Instrumentation/ReconfigureLogging.cs
 +++ b/src/NzbDrone.Core/Instrumentation/ReconfigureLogging.cs
-@@ -5,10 +5,8 @@
- using NLog.Targets;
- using NLog.Targets.Syslog;
- using NLog.Targets.Syslog.Settings;
--using NzbDrone.Common.EnvironmentInfo;
- using NzbDrone.Common.Extensions;
- using NzbDrone.Common.Instrumentation;
--using NzbDrone.Common.Instrumentation.Sentry;
- using NzbDrone.Core.Configuration;
- using NzbDrone.Core.Configuration.Events;
- using NzbDrone.Core.Datastore;
-@@ -64,9 +62,6 @@ public void Reconfigure()
+@@ -64,9 +64,6 @@ public void Reconfigure()
              // Log Sql
              SqlBuilderExtensions.LogSql = _configFileProvider.LogSql;
  
@@ -97,28 +25,11 @@ index f14114d2f7..5285b2bc62 100644
              LogManager.ReconfigExistingLoggers();
          }
  
-@@ -102,16 +97,6 @@ private void ReconfigureFile()
-             }
-         }
- 
--        private void ReconfigureSentry()
--        {
--            var sentryTarget = LogManager.Configuration.AllTargets.OfType<SentryTarget>().FirstOrDefault();
--            if (sentryTarget != null)
--            {
--                sentryTarget.SentryEnabled = (RuntimeInfo.IsProduction && _configFileProvider.AnalyticsEnabled) || RuntimeInfo.IsDevelopment;
--                sentryTarget.FilterEvents = _configFileProvider.FilterSentryEvents;
--            }
--        }
--
-         private void ReconfigureConsole()
-         {
-             var consoleTarget = LogManager.Configuration.AllTargets.OfType<ColoredConsoleTarget>().FirstOrDefault();
 diff --git a/src/NzbDrone.Host/Startup.cs b/src/NzbDrone.Host/Startup.cs
-index 51bb431ffe..47712fe18e 100644
+index 2d0df5dc23..9a35bd1f8d 100644
 --- a/src/NzbDrone.Host/Startup.cs
 +++ b/src/NzbDrone.Host/Startup.cs
-@@ -17,7 +17,6 @@
+@@ -15,7 +15,6 @@
  using Microsoft.OpenApi;
  using NLog.Extensions.Logging;
  using NzbDrone.Common.EnvironmentInfo;
@@ -126,7 +37,7 @@ index 51bb431ffe..47712fe18e 100644
  using NzbDrone.Common.Processes;
  using NzbDrone.Common.Serializer;
  using NzbDrone.Core.Configuration;
-@@ -291,7 +290,6 @@ public void Configure(IApplicationBuilder app,
+@@ -287,7 +286,6 @@ public void Configure(IApplicationBuilder app,
                                Lazy<ILogDatabase> logDatabaseFactory,
                                DatabaseTarget dbTarget,
                                ISingleInstancePolicy singleInstancePolicy,
@@ -134,7 +45,7 @@ index 51bb431ffe..47712fe18e 100644
                                ReconfigureLogging reconfigureLogging,
                                IAppFolderFactory appFolderFactory,
                                IProvidePidFile pidFileProvider,
-@@ -301,7 +299,6 @@ public void Configure(IApplicationBuilder app,
+@@ -297,7 +295,6 @@ public void Configure(IApplicationBuilder app,
                                IEventAggregator eventAggregator,
                                SonarrErrorPipeline errorHandler)
          {
